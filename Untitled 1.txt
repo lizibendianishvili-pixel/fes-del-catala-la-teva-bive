@@ -1,0 +1,712 @@
+
+<html lang="ca">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Fes del català la teva vibe</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Configura el color de fons i la font per defecte -->
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;600;800&display=swap');
+        body {
+            font-family: 'Inter', sans-serif;
+            /* CONFIGURACIÓ DE LA IMATGE DE FONS (Fons Global) */
+            background-image: url('uploaded:campanya català.jpg-be157a47-4b41-4486-839b-8b8c64637502');
+            background-size: cover; /* Assegura que la imatge cobreixi tot el cos */
+            background-position: center center; /* Centra la imatge */
+            background-attachment: fixed; /* Fixa la imatge perquè no es mogui al fer scroll */
+            background-color: #f0f4f8; /* Color de fons de reserva */
+        }
+        
+        /* Estil personalitzat per a ombra de text (millora llegibilitat sobre fons ocupats) */
+        .text-shadow-lg {
+            text-shadow: 2px 2px 4px rgba(0, 0, 0, 0.6);
+        }
+
+        /* NOU: Estil per al fons dels contenidors de joc (imatge de monstres) */
+        .game-container-background {
+            background-image: url('uploaded:campanya català.jpg-5889f273-288c-4b3c-8cdc-6072c9b89bc7');
+            background-size: cover;
+            background-position: center;
+            background-repeat: no-repeat;
+        }
+
+        /* Estils personalitzats per al Pasapalabra Ring */
+        #pasapalabra-ring {
+            display: grid;
+            grid-template-columns: repeat(5, 1fr);
+            grid-template-rows: repeat(5, 1fr);
+            width: 350px;
+            height: 350px;
+            margin: 2rem auto;
+            position: relative;
+        }
+
+        .letter-tile {
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            width: 60px;
+            height: 60px;
+            border-radius: 50%;
+            cursor: pointer;
+            transition: all 0.3s;
+            color: #1e293b;
+            font-weight: 700;
+            position: absolute; /* Per a la col·locació circular */
+            box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1), 0 2px 4px -2px rgba(0, 0, 0, 0.1);
+        }
+
+        /* Colors d'estat */
+        .status-default { background-color: #fcd34d; } /* Groc vibrants */
+        .status-correct { background-color: #10b981; color: white !important; } /* Verd èxit */
+        .status-incorrect { background-color: #ef4444; color: white !important; } /* Vermell error */
+        .status-active { background-color: #3b82f6; color: white !important; transform: scale(1.1); } /* Blau actiu */
+        
+        @media (max-width: 640px) {
+            #pasapalabra-ring {
+                width: 300px;
+                height: 300px;
+            }
+            .letter-tile {
+                width: 50px;
+                height: 50px;
+            }
+        }
+    </style>
+    <script>
+        // Dades dels Jocs en Català
+        const gameData = {
+            // Dades simplificades per a 25 lletres, per a una bona disposició circular.
+            pasapalabra: [
+                { id: 'A', question: "Comença per A. Eina que serveix per tallar amb un tallant recte i fort, impulsada per una nansa.", answer: "AIXA", status: 'default' },
+                { id: 'B', question: "Comença per B. Peça de roba que es posa als nadons per no embrutar-se.", answer: "BABAO", status: 'default' },
+                // CORRECCIÓ: La resposta ara comença per C.
+                { id: 'C', question: "Comença per C. El sentiment d'estima o passió.", answer: "COR", status: 'default' }, 
+                { id: 'D', question: "Comença per D. Antònim de fàcil.", answer: "DIFICIL", status: 'default' },
+                { id: 'E', question: "Comença per E. Conjunt de fils que formen un teixit.", answer: "ESTOF", status: 'default' },
+                { id: 'F', question: "Comença per F. Element natural que crema i produeix calor i llum.", answer: "FOC", status: 'default' },
+                { id: 'G', question: "Comença per G. Lloc on es guarden els cotxes.", answer: "GARATGE", status: 'default' },
+                { id: 'I', question: "Comença per I. Part d'una planta que es troba sota terra.", answer: "ARREL", status: 'default' },
+                { id: 'J', question: "Conté la J. Peça de vestir que es porta a la part superior del cos.", answer: "JAQUETA", status: 'default' },
+                { id: 'K', question: "Comença per K. Unitat de massa equivalent a mil grams.", answer: "QUILO", status: 'default' },
+                { id: 'L', question: "Comença per L. La nostra llengua.", answer: "LLENGUA", status: 'default' },
+                { id: 'M', question: "Comença per M. Títol nobiliari inferior a duc.", answer: "MARQUES", status: 'default' },
+                { id: 'N', question: "Comença per N. Acció de dir 'no'.", answer: "NEGAR", status: 'default' },
+                // CORRECCIÓ: La resposta ara comença per O.
+                { id: 'O', question: "Comença per O. El que és l'antònim de tancat.", answer: "OBERT", status: 'default' }, 
+                // CORRECCIÓ: La resposta ara comença per P.
+                { id: 'P', question: "Comença per P. Lloc on viuen les persones, petit i amb pocs habitants.", answer: "POBLE", status: 'default' }, 
+                { id: 'Q', question: "Conté la Q. Acció de fer un petó.", answer: "BESAR", status: 'default' },
+                // CORRECCIÓ: La resposta ara comença per R.
+                { id: 'R', question: "Comença per R. L'acció de fer un obsequi.", answer: "REGAL", status: 'default' }, 
+                { id: 'S', question: "Comença per S. Nom del dia que va abans de diumenge.", answer: "DISSABTE", status: 'default' },
+                // CORRECCIÓ: La resposta ara comença per T.
+                { id: 'T', question: "Comença per T. Un tipus de felí molt gran, amb ratlles negres.", answer: "TIGRE", status: 'default' }, 
+                { id: 'U', question: "Comença per U. Element químic amb símbol U.", answer: "URANI", status: 'default' },
+                // CORRECCIÓ: La resposta ara comença per V.
+                { id: 'V', question: "Comença per V. El que es fa servir per desplaçar-se per l'aigua.", answer: "VAIXELL", status: 'default' }, 
+                { id: 'W', question: "Conté la W. Nom d'una unitat de potència elèctrica.", answer: "WATT", status: 'default' },
+                { id: 'X', question: "Comença per X. Persona que toca un instrument musical.", answer: "MUSICA", status: 'default' },
+                { id: 'Y', question: "Conté la Y. Nom d'una lletra de l'alfabet.", answer: "YOGURT", status: 'default' },
+                { id: 'Z', question: "Comença per Z. Animal de ratlles blanques i negres, similar a un cavall.", answer: "ZEBRA", status: 'default' },
+            ].sort((a, b) => a.id.localeCompare(b.id)),
+
+            trivial: [
+                { question: "Qui va escriure *La plaça del Diamant*?", options: ["Caterina Albert", "Mercè Rodoreda", "Isabel-Clara Simó", "Jaume Cabré"], answer: "Mercè Rodoreda" },
+                { question: "Quina muntanya és el punt més alt de Catalunya?", options: ["Pedraforca", "Montserrat", "Pica d'Estats", "Taga"], answer: "Pica d'Estats" },
+                { question: "Com es diu l'instrument musical tradicional que acompanya la sardana?", options: ["Acordió", "Gralla", "Tenora", "Flabiol"], answer: "Tenora" },
+                { question: "Quina és la festa major de Barcelona?", options: ["Sant Jordi", "La Mercè", "Reis", "Carnestoles"], answer: "La Mercè" },
+                { question: "Quina és la capital de la comarca del Bages?", options: ["Igualada", "Vic", "Manresa", "Terrassa"], answer: "Manresa" }
+            ],
+
+            wordie: [
+                { description: "Un animal de ratlles blanques i negres, similar a un cavall.", answer: "ZEBRA" },
+                { description: "El dia abans de la nit de Nadal.", answer: "NIT", hint: "La paraula té 3 lletres." },
+                { description: "La dansa tradicional de Catalunya on la gent fa rotllana.", answer: "SARDANA" },
+                { description: "La muntanya més coneguda de Catalunya, amb forma de dents de serra.", answer: "MONTSERRAT" },
+                { description: "El petit instrument de vent tradicional que sona molt fort.", answer: "GRALLA" }
+            ]
+        };
+
+        // Variables d'estat global
+        let currentState = {
+            view: 'home', // 'home', 'pasapalabra', 'trivial', 'wordie'
+            pasapalabra: {
+                data: JSON.parse(JSON.stringify(gameData.pasapalabra)), // Còpia de les dades
+                currentWordIndex: 0,
+                correct: 0,
+                incorrect: 0
+            },
+            trivial: {
+                data: JSON.parse(JSON.stringify(gameData.trivial)).sort(() => Math.random() - 0.5),
+                currentQuestionIndex: 0,
+                score: 0
+            },
+            wordie: {
+                data: JSON.parse(JSON.stringify(gameData.wordie)).sort(() => Math.random() - 0.5),
+                currentWordIndex: 0,
+                score: 0
+            }
+        };
+
+        /**
+         * Inicialitza l'aplicació en carregar la finestra.
+         */
+        window.onload = () => {
+            renderView(currentState.view);
+        };
+        
+        /**
+         * Canvia la vista actual de l'aplicació.
+         * @param {string} viewName - El nom de la vista a carregar.
+         */
+        function navigateTo(viewName) {
+            currentState.view = viewName;
+            renderView(viewName);
+        }
+
+        /**
+         * Renderitza el contingut de la vista actual.
+         * @param {string} viewName - El nom de la vista.
+         */
+        function renderView(viewName) {
+            const app = document.getElementById('app');
+            app.innerHTML = '';
+            
+            // Renderitza el botó de Home a totes les vistes excepte 'home'
+            let homeButton = '';
+            if (viewName !== 'home') {
+                homeButton = `
+                    <button onclick="navigateTo('home')" 
+                        class="mb-6 p-2 bg-indigo-600 text-white rounded-lg shadow-md hover:bg-indigo-700 transition duration-300 font-semibold text-sm">
+                        ⬅️ Tornar al Menú
+                    </button>
+                `;
+            }
+
+            // Títol de la vista
+            let titleText = '';
+            switch(viewName) {
+                case 'home': titleText = 'Tria el teu joc!'; break;
+                case 'pasapalabra': titleText = 'La Roda del Català'; break; 
+                case 'trivial': titleText = 'Trivial Català'; break;
+                case 'wordie': titleText = 'Wordie (Descobreix la Paraula)'; break;
+            }
+
+            // --- NOU: Configuració dinàmica del fons del contenidor principal ---
+            let containerClasses = 'max-w-4xl mx-auto p-6 rounded-xl shadow-2xl transition-all duration-500';
+            // Títol per defecte (i per la vista 'home'): blau fosc sobre fons clar.
+            let titleClasses = 'text-4xl md:text-5xl font-extrabold text-center mb-10 text-indigo-700'; 
+            let containerStyle = '';
+
+            if (viewName === 'home') {
+                // Fons semitransparent blanc per al menú principal (el que volies recuperar).
+                containerClasses += ' bg-white/90';
+            } else {
+                // A les vistes de joc, apliquem la imatge dels monstres que vas demanar abans.
+                containerClasses += ' game-container-background'; 
+                // El títol serà blanc amb ombra per contrast sobre la imatge dels monstres.
+                titleClasses = 'text-4xl md:text-5xl font-extrabold text-center mb-10 text-white text-shadow-lg';
+            }
+            // --- FINAL NOU ---
+
+            let viewContent = `
+                <!-- Contenidor principal -->
+                <div class="${containerClasses}" style="${containerStyle}">
+                    ${homeButton}
+                    <h1 class="${titleClasses}">${titleText}</h1>
+                    <div id="game-content"></div>
+                </div>
+            `;
+            app.innerHTML = viewContent;
+
+            const gameContent = document.getElementById('game-content');
+            switch (viewName) {
+                case 'home':
+                    renderHome(gameContent);
+                    break;
+                case 'pasapalabra':
+                    initializePasapalabra();
+                    renderPasapalabra(gameContent);
+                    break;
+                case 'trivial':
+                    initializeTrivial();
+                    renderTrivial(gameContent);
+                    break;
+                case 'wordie':
+                    initializeWordie();
+                    renderWordie(gameContent);
+                    break;
+            }
+        }
+
+        /**
+         * RENDERITZACIÓ DE LA VISTA HOME
+         */
+        function renderHome(container) {
+            container.innerHTML = `
+                <div class="grid grid-cols-1 md:grid-cols-3 gap-8 text-center">
+                    ${createGameCard('La Roda del Català', 'La Roda de 25 definicions en català.', 'bg-yellow-500', 'pasapalabra')}
+                    ${createGameCard('Trivial', 'Preguntes de cultura general sobre Catalunya.', 'bg-teal-500', 'trivial')}
+                    ${createGameCard('Wordie', 'Endevina la paraula a partir d\'una descripció!', 'bg-red-500', 'wordie')}
+                </div>
+            `;
+        }
+
+        function createGameCard(title, description, colorClass, gameId) {
+            return `
+                <div onclick="navigateTo('${gameId}')" 
+                    class="p-6 h-full ${colorClass} text-white rounded-xl shadow-lg hover:shadow-xl transition duration-300 transform hover:scale-[1.02] cursor-pointer flex flex-col justify-between">
+                    <div>
+                        <h2 class="text-3xl font-bold mb-2">${title}</h2>
+                        <p class="text-sm opacity-90">${description}</p>
+                    </div>
+                    <button class="mt-4 w-full py-2 bg-white text-${colorClass.split('-')[1]}-500 font-bold rounded-lg transition duration-200">
+                        Jugar
+                    </button>
+                </div>
+            `;
+        }
+
+        /**
+         * PASAPALABRA - Lògica i Renderització
+         */
+        function initializePasapalabra() {
+            currentState.pasapalabra.data = JSON.parse(JSON.stringify(gameData.pasapalabra));
+            currentState.pasapalabra.currentWordIndex = 0;
+            currentState.pasapalabra.correct = 0;
+            currentState.pasapalabra.incorrect = 0;
+            findNextPasapalabraIndex(0);
+        }
+
+        function findNextPasapalabraIndex(startIndex) {
+            const data = currentState.pasapalabra.data;
+            for (let i = 0; i < data.length; i++) {
+                const index = (startIndex + i) % data.length;
+                if (data[index].status === 'default') {
+                    currentState.pasapalabra.currentWordIndex = index;
+                    return;
+                }
+            }
+            // Si totes estan resoltes, el joc ha acabat
+            currentState.pasapalabra.currentWordIndex = -1; 
+        }
+
+        function renderPasapalabra(container) {
+            const data = currentState.pasapalabra.data;
+            const current = currentState.pasapalabra;
+            
+            if (current.currentWordIndex === -1) {
+                 container.innerHTML = pasapalabraEndScreen(current);
+                 return;
+            }
+
+            const currentWord = data[current.currentWordIndex];
+            const letter = currentWord.id;
+
+            container.innerHTML = `
+                <div class="flex flex-col lg:flex-row items-center justify-around">
+                    <div id="pasapalabra-ring-container" class="lg:w-1/2 flex justify-center">
+                        ${generatePasapalabraRing(data)}
+                    </div>
+                    
+                    <div class="lg:w-1/2 p-4 md:p-8 mt-6 lg:mt-0 bg-gray-50 rounded-lg shadow-inner">
+                        <div class="text-xl font-bold mb-4 flex justify-between items-center">
+                            <span>Lletra Actual: <span class="text-indigo-600 text-3xl">${letter}</span></span>
+                            <span class="text-sm bg-gray-200 px-3 py-1 rounded-full">
+                                Correctes: <span class="font-extrabold text-green-600">${current.correct}</span> | Incorrectes: <span class="font-extrabold text-red-600">${current.incorrect}</span>
+                            </span>
+                        </div>
+                        <p class="text-lg text-gray-700 mb-6 border-l-4 border-indigo-500 pl-4 py-2 bg-white shadow-sm rounded-md">${currentWord.question}</p>
+                        
+                        <div class="flex space-x-2 mb-4">
+                            <input type="text" id="pasapalabra-input" 
+                                class="flex-grow p-3 border-2 border-indigo-300 rounded-lg focus:outline-none focus:border-indigo-500 transition duration-200 uppercase" 
+                                placeholder="Escriu la resposta..." onkeyup="if(event.key === 'Enter') checkPasapalabraAnswer()">
+                            <button onclick="checkPasapalabraAnswer()" 
+                                class="p-3 bg-indigo-600 text-white font-bold rounded-lg hover:bg-indigo-700 transition duration-300 shadow-md">
+                                Enviar
+                            </button>
+                        </div>
+
+                        <button onclick="skipPasapalabraWord()" 
+                            class="w-full py-2 bg-gray-200 text-gray-700 font-semibold rounded-lg hover:bg-gray-300 transition duration-300">
+                            Passa Paraula
+                        </button>
+
+                         <div id="pasapalabra-message" class="mt-4 text-center font-bold"></div>
+                    </div>
+                </div>
+            `;
+        }
+
+        function generatePasapalabraRing(data) {
+            const numLetters = data.length;
+            let ringHTML = `<div id="pasapalabra-ring">`;
+
+            data.forEach((item, index) => {
+                const angle = (index / numLetters) * 2 * Math.PI;
+                const radius = 150; // Ràdio del cercle
+                const centerX = 175;
+                const centerY = 175;
+
+                // Càlcul de posició
+                const x = centerX + radius * Math.sin(angle) - 30; // 30 és la meitat de la mida de la fitxa
+                const y = centerY - radius * Math.cos(angle) - 30; 
+
+                const statusClass = item.status === 'default' && index === currentState.pasapalabra.currentWordIndex
+                    ? 'status-active'
+                    : `status-${item.status}`;
+
+                ringHTML += `
+                    <div id="tile-${item.id}"
+                         onclick="selectPasapalabraWord(${index})" 
+                         class="letter-tile ${statusClass}" 
+                         style="left: ${x}px; top: ${y}px; z-index: ${item.status === 'default' ? 10 : 1};">
+                        ${item.id}
+                    </div>
+                `;
+            });
+
+            // Afegir l'anell central
+            ringHTML += `
+                <div class="absolute inset-0 flex items-center justify-center">
+                    <div class="w-24 h-24 bg-indigo-500 rounded-full flex flex-col items-center justify-center text-white text-xs font-bold shadow-xl">
+                        <span class="text-xl">${data.filter(d => d.status === 'correct').length}</span>
+                        <span>de 25</span>
+                    </div>
+                </div>
+            `;
+
+            ringHTML += `</div>`;
+            return ringHTML;
+        }
+
+        function pasapalabraEndScreen(current) {
+            const total = current.correct + current.incorrect;
+            const percentage = total > 0 ? ((current.correct / total) * 100).toFixed(1) : 0;
+            return `
+                <div class="text-center p-10 bg-indigo-100 rounded-xl">
+                    <h2 class="text-4xl font-bold text-indigo-700 mb-4">🏆 Joc Finalitzat! 🏆</h2>
+                    <p class="text-xl mb-6 text-gray-700">Has completat La Roda del Català!</p>
+                    
+                    <div class="flex justify-center space-x-8 mb-8">
+                        <div class="p-4 bg-green-200 rounded-lg">
+                            <p class="text-2xl font-bold text-green-700">${current.correct}</p>
+                            <p class="text-sm text-green-600">Paraules Correctes</p>
+                        </div>
+                        <div class="p-4 bg-red-200 rounded-lg">
+                            <p class="text-2xl font-bold text-red-700">${current.incorrect}</p>
+                            <p class="text-sm text-red-600">Paraules Incorrectes</p>
+                        </div>
+                    </div>
+
+                    <p class="text-2xl font-extrabold text-indigo-800">
+                        Efectivitat: ${percentage}%
+                    </p>
+
+                    <button onclick="initializePasapalabra(); renderView('pasapalabra');" 
+                        class="mt-8 py-3 px-6 bg-indigo-600 text-white rounded-lg shadow-md hover:bg-indigo-700 transition duration-300 font-semibold">
+                        Tornar a Jugar
+                    </button>
+                </div>
+            `;
+        }
+
+
+        function checkPasapalabraAnswer() {
+            const inputElement = document.getElementById('pasapalabra-input');
+            const messageElement = document.getElementById('pasapalabra-message');
+            const data = currentState.pasapalabra.data;
+            const index = currentState.pasapalabra.currentWordIndex;
+            
+            if (index === -1) return; // Joc acabat
+
+            const currentWord = data[index];
+            const userAnswer = inputElement.value.trim().toUpperCase();
+            const correctAnswer = currentWord.answer.toUpperCase();
+
+            if (userAnswer === '') {
+                messageElement.className = 'mt-4 text-center font-bold text-yellow-600';
+                messageElement.textContent = 'Introdueix una paraula abans d\'enviar.';
+                return;
+            }
+
+            if (userAnswer === correctAnswer) {
+                currentWord.status = 'correct';
+                currentState.pasapalabra.correct++;
+                messageElement.className = 'mt-4 text-center font-bold text-green-600';
+                messageElement.textContent = '✅ Correcte!';
+            } else {
+                currentWord.status = 'incorrect';
+                currentState.pasapalabra.incorrect++;
+                messageElement.className = 'mt-4 text-center font-bold text-red-600';
+                messageElement.textContent = `❌ Incorrecte. La resposta era: ${currentWord.answer}`;
+            }
+
+            // Després de 1.5 segons, passa a la següent paraula
+            inputElement.value = '';
+            setTimeout(() => {
+                findNextPasapalabraIndex(index + 1);
+                renderView('pasapalabra');
+            }, 1500);
+        }
+
+        function skipPasapalabraWord() {
+            const index = currentState.pasapalabra.currentWordIndex;
+            if (index !== -1) {
+                // Troba la següent paraula no resolta des de la posició actual
+                findNextPasapalabraIndex(index + 1); 
+                renderView('pasapalabra');
+            }
+        }
+
+        function selectPasapalabraWord(index) {
+            const data = currentState.pasapalabra.data;
+            if (data[index].status === 'default') {
+                currentState.pasapalabra.currentWordIndex = index;
+                renderView('pasapalabra');
+            }
+        }
+
+
+        /**
+         * TRIVIAL - Lògica i Renderització
+         */
+        function initializeTrivial() {
+            currentState.trivial.data = JSON.parse(JSON.stringify(gameData.trivial)).sort(() => Math.random() - 0.5);
+            currentState.trivial.currentQuestionIndex = 0;
+            currentState.trivial.score = 0;
+        }
+
+        function renderTrivial(container) {
+            const current = currentState.trivial;
+            
+            if (current.currentQuestionIndex >= current.data.length) {
+                container.innerHTML = trivialEndScreen(current);
+                return;
+            }
+
+            const questionData = current.data[current.currentQuestionIndex];
+            // Barreja les opcions cada cop que es renderitza
+            const shuffledOptions = questionData.options.sort(() => Math.random() - 0.5); 
+            
+            container.innerHTML = `
+                <div class="flex flex-col items-center">
+                    <div class="w-full text-center mb-6">
+                        <span class="text-sm font-semibold text-indigo-600 bg-indigo-100 px-3 py-1 rounded-full">
+                            Pregunta ${current.currentQuestionIndex + 1} de ${current.data.length}
+                        </span>
+                        <h2 class="text-3xl font-bold text-gray-800 mt-4 mb-8">${questionData.question}</h2>
+                    </div>
+
+                    <div id="options-container" class="w-full max-w-xl grid grid-cols-1 gap-4">
+                        ${shuffledOptions.map((option, index) => `
+                            <button onclick="checkTrivialAnswer('${option.replace(/'/g, "\\'")}')" 
+                                class="trivial-option w-full py-4 px-6 bg-white border-2 border-indigo-300 text-gray-700 rounded-xl shadow-md hover:bg-indigo-100 transition duration-200 text-left font-semibold"
+                                data-answer="${option}"
+                            >
+                                ${option}
+                            </button>
+                        `).join('')}
+                    </div>
+
+                    <div id="trivial-message" class="mt-8 text-xl font-bold"></div>
+                    <p class="mt-4 text-lg font-bold text-gray-600">Puntuació: <span class="text-indigo-600">${current.score}</span></p>
+                </div>
+            `;
+        }
+
+        function checkTrivialAnswer(selectedOption) {
+            const current = currentState.trivial;
+            const questionData = current.data[current.currentQuestionIndex];
+            const correct = selectedOption === questionData.answer;
+            const messageElement = document.getElementById('trivial-message');
+            const options = document.querySelectorAll('.trivial-option');
+
+            // Deshabilita els botons i mostra el feedback
+            options.forEach(btn => {
+                btn.disabled = true;
+                const answer = btn.getAttribute('data-answer');
+                if (answer === questionData.answer) {
+                    btn.classList.add('bg-green-500', 'text-white', 'border-green-700');
+                    btn.classList.remove('border-indigo-300', 'hover:bg-indigo-100');
+                } else if (answer === selectedOption) {
+                    btn.classList.add('bg-red-500', 'text-white', 'border-red-700');
+                    btn.classList.remove('border-indigo-300', 'hover:bg-indigo-100');
+                }
+            });
+
+            if (correct) {
+                currentState.trivial.score += 10;
+                messageElement.className = 'mt-8 text-xl font-bold text-green-600';
+                messageElement.textContent = '🎉 Correcte! +10 Punts';
+            } else {
+                messageElement.className = 'mt-8 text-xl font-bold text-red-600';
+                messageElement.textContent = `❌ Incorrecte. La resposta era: ${questionData.answer}`;
+            }
+
+            // Passa a la següent pregunta
+            setTimeout(() => {
+                currentState.trivial.currentQuestionIndex++;
+                renderView('trivial');
+            }, 2000);
+        }
+
+        function trivialEndScreen(current) {
+            return `
+                <div class="text-center p-10 bg-teal-100 rounded-xl">
+                    <h2 class="text-4xl font-bold text-teal-700 mb-4">✨ Trivial Acabat! ✨</h2>
+                    <p class="text-xl mb-6 text-gray-700">Has respost totes les preguntes!</p>
+                    
+                    <div class="p-6 bg-white rounded-lg inline-block shadow-md">
+                        <p class="text-3xl font-extrabold text-teal-800">Puntuació Final: ${current.score}</p>
+                    </div>
+
+                    <button onclick="initializeTrivial(); renderView('trivial');" 
+                        class="mt-8 py-3 px-6 bg-teal-600 text-white rounded-lg shadow-md hover:bg-teal-700 transition duration-300 font-semibold">
+                        Tornar a Jugar
+                    </button>
+                </div>
+            `;
+        }
+
+        /**
+         * WORDIE - Lògica i Renderització
+         */
+        function initializeWordie() {
+            currentState.wordie.data = JSON.parse(JSON.stringify(gameData.wordie)).sort(() => Math.random() - 0.5);
+            currentState.wordie.currentWordIndex = 0;
+            currentState.wordie.score = 0;
+        }
+        
+        function renderWordie(container) {
+            const current = currentState.wordie;
+
+            if (current.currentWordIndex >= current.data.length) {
+                container.innerHTML = wordieEndScreen(current);
+                return;
+            }
+
+            const wordData = current.data[current.currentWordIndex];
+            const answerLength = wordData.answer.length;
+            
+            container.innerHTML = `
+                <div class="flex flex-col items-center p-6 bg-gray-50 rounded-xl shadow-inner">
+                    <span class="text-sm font-semibold text-red-600 bg-red-100 px-3 py-1 rounded-full mb-4">
+                        Paraula ${current.currentWordIndex + 1} de ${current.data.length}
+                    </span>
+                    
+                    <h2 class="text-2xl font-bold text-gray-800 mb-4 text-center">Descripció:</h2>
+                    <p class="text-xl text-indigo-700 mb-6 italic border-b pb-4">${wordData.description}</p>
+                    
+                    ${wordData.hint ? `<p class="text-sm text-gray-500 mb-6">Pista: ${wordData.hint}</p>` : ''}
+
+                    <div id="wordie-blanks" class="flex space-x-1 md:space-x-2 justify-center mb-8">
+                        ${Array(answerLength).fill().map((_, i) => `
+                            <input type="text" maxlength="1" id="wordie-letter-${i}" 
+                                class="w-8 h-10 md:w-10 md:h-12 text-2xl text-center border-b-4 border-red-500 bg-white 
+                                rounded-md focus:outline-none focus:border-red-700 uppercase font-extrabold transition duration-150"
+                                onkeyup="moveToNextLetter(event, ${i}, ${answerLength})"
+                            >
+                        `).join('')}
+                    </div>
+
+                    <button onclick="checkWordieAnswer()" 
+                        class="w-full max-w-xs py-3 bg-red-600 text-white font-bold rounded-lg hover:bg-red-700 transition duration-300 shadow-lg">
+                        Comprovar Paraula
+                    </button>
+
+                    <div id="wordie-message" class="mt-6 text-xl font-bold"></div>
+                    <p class="mt-4 text-lg font-bold text-gray-600">Puntuació: <span class="text-red-600">${current.score}</span></p>
+                </div>
+            `;
+            // Enfoca automàticament el primer input
+            setTimeout(() => {
+                document.getElementById('wordie-letter-0')?.focus();
+            }, 100);
+        }
+        
+        function moveToNextLetter(event, currentIndex, totalLength) {
+            const input = event.target;
+            const nextIndex = currentIndex + 1;
+            const prevIndex = currentIndex - 1;
+
+            if (input.value.length === 1 && nextIndex < totalLength) {
+                document.getElementById(`wordie-letter-${nextIndex}`).focus();
+            } else if (event.key === 'Backspace' && input.value.length === 0 && prevIndex >= 0) {
+                document.getElementById(`wordie-letter-${prevIndex}`).focus();
+            }
+        }
+
+
+        function checkWordieAnswer() {
+            const current = currentState.wordie;
+            const wordData = current.data[current.currentWordIndex];
+            const answerLength = wordData.answer.length;
+            const messageElement = document.getElementById('wordie-message');
+            let userAnswer = '';
+            
+            // Construeix la resposta de l'usuari
+            for (let i = 0; i < answerLength; i++) {
+                const input = document.getElementById(`wordie-letter-${i}`);
+                userAnswer += input ? input.value.toUpperCase() : '';
+            }
+
+            if (userAnswer.length !== answerLength) {
+                messageElement.className = 'mt-6 text-xl font-bold text-yellow-600';
+                messageElement.textContent = 'Omple totes les lletres!';
+                return;
+            }
+
+            if (userAnswer === wordData.answer.toUpperCase()) {
+                currentState.wordie.score += 25;
+                messageElement.className = 'mt-6 text-xl font-bold text-green-600';
+                messageElement.textContent = '🥳 Correcte! +25 Punts!';
+                
+                setTimeout(() => {
+                    currentState.wordie.currentWordIndex++;
+                    renderView('wordie');
+                }, 1500);
+            } else {
+                messageElement.className = 'mt-6 text-xl font-bold text-red-600';
+                messageElement.textContent = '🥺 Incorrecte. Torna-ho a provar.';
+            }
+        }
+
+        function wordieEndScreen(current) {
+            return `
+                <div class="text-center p-10 bg-red-100 rounded-xl">
+                    <h2 class="text-4xl font-bold text-red-700 mb-4">🎉 Wordie Finalitzat! 🎉</h2>
+                    <p class="text-xl mb-6 text-gray-700">Has endevinat totes les paraules!</p>
+                    
+                    <div class="p-6 bg-white rounded-lg inline-block shadow-md">
+                        <p class="text-3xl font-extrabold text-red-800">Puntuació Final: ${current.score}</p>
+                    </div>
+
+                    <button onclick="initializeWordie(); renderView('wordie');" 
+                        class="mt-8 py-3 px-6 bg-red-600 text-white rounded-lg shadow-md hover:bg-red-700 transition duration-300 font-semibold">
+                        Tornar a Jugar
+                    </button>
+                </div>
+            `;
+        }
+
+    </script>
+</head>
+<body class="p-4 md:p-8 min-h-screen">
+    <!-- Capçalera Global: Títol blau i fons blanc/transparent -->
+    <header class="text-center mb-10 md:mb-16 bg-white/70 p-4 rounded-xl shadow-xl">
+        <h1 class="text-5xl md:text-6xl font-black text-indigo-900 leading-tight">
+            FES DEL CATALÀ <br class="md:hidden"/> LA TEVA VIBE
+        </h1>
+        <p class="text-xl text-gray-700 mt-2">Jocs per aprendre i gaudir de la llengua catalana.</p>
+    </header>
+
+    <!-- Contenidor principal de l'aplicació -->
+    <main id="app">
+        <!-- El contingut es renderitza aquí amb JavaScript -->
+    </main>
+</body>
+</html>
